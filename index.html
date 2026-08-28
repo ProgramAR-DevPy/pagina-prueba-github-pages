@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Botify — Notificaciones automáticas por WhatsApp para tu negocio</title>
+<meta name="description" content="Botify automatiza el envío de notificaciones por WhatsApp: confirmaciones, recordatorios y alertas, sin perder el contacto humano con tus clientes.">
+
+<style>
+  /* ============================================================
+     VARIABLES GLOBALES — Editá acá los colores y tipografías
+  ============================================================ */
+  :root{
+    --azul-noche: #1B1B38;      /* color principal oscuro */
+    --violeta: #6864F1;         /* color de acento / marca */
+    --violeta-claro: #9C99FF;
+    --blanco: #FFFFFF;
+    --gris-claro: #F4F4FA;
+    --gris-texto: #5A5A72;
+    --verde-whatsapp: #25D366;
+    --radio: 14px;
+    --sombra: 0 20px 45px -15px rgba(27,27,56,0.35);
+    --fuente-titulo: 'Fraunces', Georgia, serif;
+    --fuente-texto: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  @font-face{
+    font-family: 'Fraunces';
+    src: local('Georgia');
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; max-width: 100%; }
+  html{ scroll-behavior: smooth; overflow-x: hidden; width: 100%; }
+
+  body{
+    font-family: var(--fuente-texto);
+    color: var(--azul-noche);
+    background: var(--blanco);
+    line-height: 1.6;
+    overflow-x: hidden;
+    width: 100%;
+  }
+
+  img{ max-width:100%; display:block; }
+  a{ text-decoration:none; color:inherit; }
+  ul{ list-style:none; }
+
+  .contenedor{
+    width: 100%;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 clamp(16px, 5vw, 20px);
+  }
+
+  section{ padding: clamp(48px, 10vw, 72px) 0; overflow: hidden; }
+
+  h1,h2,h3{
+    font-family: var(--fuente-titulo);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+  }
+
+  .etiqueta{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--violeta);
+    background: rgba(104,100,241,0.08);
+    padding: 8px 16px;
+    border-radius: 999px;
+    margin-bottom: 20px;
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding: 16px 32px;
+    border-radius: var(--radio);
+    font-weight: 600;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+  }
+  .btn-primario{
+    background: var(--violeta);
+    color: var(--blanco);
+    box-shadow: 0 12px 30px -8px rgba(104,100,241,0.55);
+  }
+  .btn-primario:hover{ transform: translateY(-3px); box-shadow: 0 18px 36px -8px rgba(104,100,241,0.65); }
+  .btn-secundario{
+    background: transparent;
+    color: var(--blanco);
+    border: 1.5px solid rgba(255,255,255,0.35);
+  }
+  .btn-secundario:hover{ background: rgba(255,255,255,0.08); transform: translateY(-3px); }
+  .btn-ancho{ width:100%; }
+
+  /* ============================================================
+     HEADER
+  ============================================================ */
+  header{
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(27,27,56,0.06);
+  }
+  .header-interior{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 0;
+  }
+  .logo{
+    font-family: var(--fuente-titulo);
+    font-weight: 700;
+    font-size: clamp(19px, 5vw, 24px);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    white-space: nowrap;
+  }
+  .logo .punto{ color: var(--violeta); }
+  .header-cta{
+    padding: clamp(9px, 2.5vw, 11px) clamp(14px, 4vw, 22px);
+    font-size: clamp(12.5px, 3vw, 14px);
+    background: var(--azul-noche);
+    color: var(--blanco);
+    border-radius: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .header-cta:hover{ background: var(--violeta); }
+
+  /* ============================================================
+     SECCIÓN 1 — HERO
+  ============================================================ */
+  .hero{
+    background: linear-gradient(160deg, var(--azul-noche) 0%, #262659 55%, var(--azul-noche) 100%);
+    color: var(--blanco);
+    position: relative;
+    padding: clamp(56px, 12vw, 130px) 0 clamp(64px, 14vw, 140px);
+    overflow: hidden;
+    width: 100%;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    top:-120px; right:-120px;
+    width: min(420px, 60vw);
+    height: min(420px, 60vw);
+    background: radial-gradient(circle, rgba(104,100,241,0.45) 0%, transparent 70%);
+    filter: blur(10px);
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    bottom:-160px; left:-100px;
+    width: min(380px, 55vw);
+    height: min(380px, 55vw);
+    background: radial-gradient(circle, rgba(104,100,241,0.28) 0%, transparent 70%);
+  }
+  .hero-grid{
+    position: relative;
+    z-index: 2;
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 48px;
+    align-items:center;
+  }
+  .hero h1{
+    font-size: clamp(32px, 6vw, 52px);
+    margin-bottom: 22px;
+  }
+  .hero h1 span{ color: var(--violeta-claro); }
+  .hero p.subtitulo{
+    font-size: 18px;
+    color: rgba(255,255,255,0.78);
+    max-width: 540px;
+    margin-bottom: 32px;
+  }
+  .hero-botones{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .hero-confianza{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.6);
+  }
+  .hero-confianza .avatares{ display:flex; }
+  .hero-confianza .avatar{
+    width: 30px; height:30px; border-radius:50%;
+    border: 2px solid var(--azul-noche);
+    background: var(--violeta);
+    margin-left: -8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size: 11px; font-weight:700; color:#fff;
+  }
+  .hero-confianza .avatar:first-child{ margin-left:0; }
+
+  /* mockup visual del chat */
+  .hero-visual{
+    position: relative;
+    z-index: 2;
+  }
+  .telefono{
+    background: var(--blanco);
+    border-radius: 28px;
+    padding: clamp(14px, 4vw, 18px);
+    width: min(320px, 100%);
+    margin: 0 auto;
+    box-shadow: var(--sombra);
+  }
+  .telefono-header{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding: 8px 6px 14px;
+    border-bottom: 1px solid var(--gris-claro);
+    margin-bottom: 14px;
+  }
+  .telefono-header .icono-wa{
+    width: 36px; height:36px; border-radius:50%;
+    background: var(--verde-whatsapp);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:18px;
+  }
+  .telefono-header strong{ font-size: 14px; color: var(--azul-noche); }
+  .telefono-header small{ display:block; font-size:11px; color: var(--gris-texto); }
+
+  .burbuja{
+    background: var(--gris-claro);
+    color: var(--azul-noche);
+    padding: 10px 14px;
+    border-radius: 14px 14px 14px 4px;
+    font-size: 13.5px;
+    max-width: 88%;
+    margin-bottom: 10px;
+    animation: aparecer .6s ease both;
+  }
+  .burbuja.propia{
+    background: var(--violeta);
+    color: #fff;
+    border-radius: 14px 14px 4px 14px;
+    margin-left: auto;
+  }
+  .burbuja:nth-child(2){ animation-delay: .15s; }
+  .burbuja:nth-child(3){ animation-delay: .35s; }
+  .burbuja:nth-child(4){ animation-delay: .55s; }
+
+  @keyframes aparecer{
+    from{ opacity:0; transform: translateY(10px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  /* ============================================================
+     SECCIÓN 2 — BENEFICIOS
+  ============================================================ */
+  .beneficios{ background: var(--blanco); }
+  .seccion-encabezado{
+    text-align:center;
+    max-width: 620px;
+    margin: 0 auto 52px;
+  }
+  .seccion-encabezado h2{ font-size: clamp(28px,4.5vw,38px); margin-bottom: 14px; }
+  .seccion-encabezado p{ color: var(--gris-texto); font-size: 17px; }
+
+  .beneficios-grid{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .beneficio-card{
+    background: var(--gris-claro);
+    border-radius: var(--radio);
+    padding: 34px 28px;
+    transition: transform .3s ease, box-shadow .3s ease;
+    border: 1px solid transparent;
+  }
+  .beneficio-card:hover{
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px -18px rgba(27,27,56,0.2);
+    border-color: rgba(104,100,241,0.25);
+  }
+  .beneficio-icono{
+    width: 52px; height:52px;
+    border-radius: 12px;
+    background: var(--azul-noche);
+    color: var(--blanco);
+    display:flex; align-items:center; justify-content:center;
+    font-size: 22px;
+    margin-bottom: 20px;
+  }
+  .beneficio-card h3{ font-size: 20px; margin-bottom: 10px; }
+  .beneficio-card p{ color: var(--gris-texto); font-size: 15px; }
+
+  /* ============================================================
+     SECCIÓN 3 — SOCIAL PROOF
+  ============================================================ */
+  .prueba-social{ background: var(--azul-noche); color: var(--blanco); }
+  .metricas{
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+    margin-bottom: 56px;
+  }
+  .metrica{ text-align:center; }
+  .metrica strong{
+    display:block;
+    font-family: var(--fuente-titulo);
+    font-size: clamp(30px,5vw,42px);
+    color: var(--violeta-claro);
+  }
+  .metrica span{
+    font-size: 13px;
+    color: rgba(255,255,255,0.65);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .testimonios{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .testimonio{
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radio);
+    padding: 28px;
+  }
+  .testimonio p.cita{
+    font-size: 15.5px;
+    color: rgba(255,255,255,0.88);
+    margin-bottom: 20px;
+  }
+  .testimonio .autor{
+    display:flex;
+    align-items:center;
+    gap: 12px;
+  }
+  .testimonio .autor .inicial{
+    width: 42px; height:42px; border-radius:50%;
+    background: var(--violeta);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:15px;
+  }
+  .testimonio .autor strong{ display:block; font-size:14px; }
+  .testimonio .autor small{ color: rgba(255,255,255,0.55); font-size:12.5px; }
+
+  /* ============================================================
+     SECCIÓN 4 — PRECIO
+  ============================================================ */
+  .precios{ background: var(--gris-claro); }
+  .plan-card{
+    background: var(--blanco);
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+    border-radius: 20px;
+    padding: clamp(28px, 8vw, 44px) clamp(20px, 6vw, 36px);
+    box-shadow: var(--sombra);
+    position: relative;
+    border: 2px solid var(--violeta);
+  }
+  .plan-card .plan-badge{
+    position:absolute;
+    top: -14px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--violeta);
+    color:#fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 6px 18px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .plan-card h3{ font-size: 22px; text-align:center; margin: 12px 0 6px; }
+  .plan-card .precio-numero{
+    text-align:center;
+    margin-bottom: 24px;
+  }
+  .plan-card .precio-numero .valor{
+    font-family: var(--fuente-titulo);
+    font-size: 48px;
+    color: var(--azul-noche);
+  }
+  .plan-card .precio-numero .periodo{
+    font-size: 14px;
+    color: var(--gris-texto);
+  }
+  .plan-lista{ margin-bottom: 30px; }
+  .plan-lista li{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    font-size: 14.5px;
+    color: var(--azul-noche);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--gris-claro);
+  }
+  .plan-lista li:last-child{ border-bottom:none; }
+  .plan-lista li .check{
+    color: var(--verde-whatsapp);
+    font-weight: 700;
+  }
+  .plan-nota{
+    text-align:center;
+    font-size: 13px;
+    color: var(--gris-texto);
+    margin-top: 16px;
+  }
+
+  /* ============================================================
+     SECCIÓN 5 — CTA FINAL + FORMULARIO
+  ============================================================ */
+  .cta-final{
+    background: linear-gradient(135deg, var(--violeta) 0%, #4b48c4 100%);
+    color: var(--blanco);
+  }
+  .cta-final-grid{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 44px;
+    align-items: center;
+  }
+  .cta-final h2{
+    font-size: clamp(28px,4.5vw,36px);
+    margin-bottom: 16px;
+  }
+  .cta-final p{
+    color: rgba(255,255,255,0.85);
+    font-size: 16px;
+    margin-bottom: 8px;
+    max-width: 480px;
+  }
+
+  form.formulario-contacto{
+    background: var(--blanco);
+    border-radius: 18px;
+    padding: clamp(22px, 6vw, 32px);
+    box-shadow: var(--sombra);
+    color: var(--azul-noche);
+    width: 100%;
+  }
+  .campo{ margin-bottom: 18px; }
+  .campo label{
+    display:block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--azul-noche);
+  }
+  .campo input,
+  .campo textarea{
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #E1E1EF;
+    font-size: 14.5px;
+    font-family: var(--fuente-texto);
+    color: var(--azul-noche);
+    transition: border-color .2s ease;
+  }
+  .campo input:focus,
+  .campo textarea:focus{
+    outline:none;
+    border-color: var(--violeta);
+  }
+  .campo textarea{ resize: vertical; min-height: 90px; }
+
+  #mensaje-envio{
+    margin-top: 14px;
+    font-size: 14px;
+    text-align:center;
+    display:none;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  #mensaje-envio.exito{
+    display:block;
+    background: rgba(37,211,102,0.12);
+    color: #1a7a41;
+  }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  footer{
+    background: var(--azul-noche);
+    color: rgba(255,255,255,0.55);
+    padding: 32px 0;
+    text-align:center;
+    font-size: 13px;
+  }
+  footer strong{ color: rgba(255,255,255,0.85); }
+
+  /* ============================================================
+     RESPONSIVE — Tablet chica (≥481px): recupera algo de aire
+     sin todavía pasar a layout de 2 columnas
+  ============================================================ */
+  @media (min-width: 481px){
+    .hero-botones{ gap: 18px; }
+  }
+
+  /* ============================================================
+     RESPONSIVE — Tablet (≥600px): grillas de 2 columnas
+  ============================================================ */
+  @media (min-width: 600px){
+    .beneficios-grid{ grid-template-columns: repeat(2, 1fr); }
+    .metricas{ grid-template-columns: repeat(4, 1fr); }
+    .testimonios{ grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ============================================================
+     RESPONSIVE — Desktop (≥768px)
+  ============================================================ */
+  @media (min-width: 768px){
+    section{ padding: 100px 0; }
+    .hero{ padding: 130px 0 140px; }
+    .hero-grid{
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 60px;
+    }
+    .telefono{ transform: rotate(2deg); }
+
+    .beneficios-grid{ grid-template-columns: repeat(3, 1fr); }
+    .testimonios{ grid-template-columns: repeat(3, 1fr); }
+
+    .cta-final-grid{ grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ============================================================
+     RESPONSIVE — Pantallas muy chicas (≤360px): último ajuste
+     fino para que nada quede apretado
+  ============================================================ */
+  @media (max-width: 360px){
+    .btn{ padding: 14px 22px; font-size: 15px; }
+    .hero-botones{ flex-direction: column; align-items: stretch; }
+    .hero-botones .btn{ width: 100%; }
+    .plan-card .precio-numero .valor{ font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER / NAV
+============================================================ -->
+<header>
+  <div class="contenedor header-interior">
+    <div class="logo">Botify<span class="punto">.</span></div>
+    <a href="#contacto" class="header-cta">Solicitar demo</a>
+  </div>
+</header>
+
+<!-- ============================================================
+     SECCIÓN 1: HERO — Propuesta de valor + CTA above the fold
+============================================================ -->
+<section class="hero" id="inicio">
+  <div class="contenedor hero-grid">
+    <div class="hero-texto">
+      <span class="etiqueta">● Sistema de notificaciones por WhatsApp</span>
+      <h1>Notificá a tus clientes por WhatsApp, <span>de forma automática y profesional</span></h1>
+      <p class="subtitulo">
+        Botify centraliza el envío de confirmaciones, recordatorios y alertas por WhatsApp
+        para que tu empresa se comunique con precisión, sin depender de tareas manuales.
+      </p>
+      <div class="hero-botones">
+        <a href="#contacto" class="btn btn-primario">Solicitar una demo gratuita</a>
+        <a href="#precio" class="btn btn-secundario">Ver planes</a>
+      </div>
+      <div class="hero-confianza">
+        <div class="avatares">
+          <div class="avatar">MP</div>
+          <div class="avatar">JC</div>
+          <div class="avatar">RS</div>
+        </div>
+        <span>Empresas de distintos rubros ya confían en Botify</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="telefono">
+        <div class="telefono-header">
+          <div class="icono-wa">✓</div>
+          <div>
+            <strong>Notificaciones Botify</strong>
+            <small>en línea</small>
+          </div>
+        </div>
+        <div class="burbuja">Hola Marisa, tu turno fue confirmado para mañana a las 10:00 hs. ✅</div>
+        <div class="burbuja propia">Perfecto, gracias por avisar</div>
+        <div class="burbuja">Tu pedido #4521 fue despachado y llega en 24 hs 📦</div>
+        <div class="burbuja">Recordatorio: tu factura vence este viernes.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECCIÓN 2: BENEFICIOS CLAVE (3)
+============================================================ -->
+<section class="beneficios" id="beneficios">
+  <div class="contenedor">
+    <div class="seccion-encabezado">
+      <h2>Una comunicación más eficiente con tus clientes</h2>
+      <p>Botify se integra a tus procesos existentes para que cada mensaje llegue en el momento correcto, sin esfuerzo adicional para tu equipo.</p>
+    </div>
+
+    <div class="beneficios-grid">
+      <!-- Beneficio 1 -->
+      <div class="beneficio-card">
+        <div class="beneficio-icono">⚡</div>
+        <h3>Automatización total</h3>
+        <p>Configurá reglas y disparadores una sola vez: Botify envía confirmaciones, recordatorios y avisos automáticamente, las 24 horas.</p>
+      </div>
+      <!-- Beneficio 2 -->
+      <div class="beneficio-card">
+        <div class="beneficio-icono">🔒</div>
+        <h3>Comunicación confiable</h3>
+        <p>Mensajes entregados con seguimiento de estado (enviado, recibido, leído) para que sepas exactamente qué información llegó a destino.</p>
+      </div>
+      <!-- Beneficio 3 -->
+      <div class="beneficio-card">
+        <div class="beneficio-icono">🔗</div>
+        <h3>Integración simple</h3>
+        <p>Se conecta con tus sistemas actuales (CRM, e-commerce, planillas) mediante una API clara, sin necesidad de desarrollos complejos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECCIÓN 3: SOCIAL PROOF (métricas + testimonios)
+============================================================ -->
+<section class="prueba-social" id="casos">
+  <div class="contenedor">
+    <div class="seccion-encabezado" style="max-width:640px;">
+      <h2 style="color:#fff;">Resultados que respaldan a Botify</h2>
+      <p style="color:rgba(255,255,255,0.7);">Empresas de distintos tamaños ya optimizaron su comunicación con nuestro sistema.</p>
+    </div>
+
+    <div class="metricas">
+      <div class="metrica">
+        <strong>+120</strong>
+        <span>Empresas activas</span>
+      </div>
+      <div class="metrica">
+        <strong>98%</strong>
+        <span>Tasa de entrega</span>
+      </div>
+      <div class="metrica">
+        <strong>+40.000</strong>
+        <span>Notificaciones mensuales</span>
+      </div>
+      <div class="metrica">
+        <strong>-65%</strong>
+        <span>Tiempo administrativo</span>
+      </div>
+    </div>
+
+    <div class="testimonios">
+      <!-- Testimonio 1 -->
+      <div class="testimonio">
+        <p class="cita">"Desde que implementamos Botify, redujimos notablemente los turnos perdidos gracias a los recordatorios automáticos."</p>
+        <div class="autor">
+          <div class="inicial">MP</div>
+          <div>
+            <strong>Marisa Peralta</strong>
+            <small>Directora de Clínica Salud Integral</small>
+          </div>
+        </div>
+      </div>
+      <!-- Testimonio 2 -->
+      <div class="testimonio">
+        <p class="cita">"La integración fue muy simple y el soporte técnico respondió todas nuestras dudas en tiempo récord."</p>
+        <div class="autor">
+          <div class="inicial">JC</div>
+          <div>
+            <strong>Julián Castro</strong>
+            <small>Gerente de Operaciones, LogiExpress</small>
+          </div>
+        </div>
+      </div>
+      <!-- Testimonio 3 -->
+      <div class="testimonio">
+        <p class="cita">"Nuestros clientes valoran recibir la información por WhatsApp. Mejoró la percepción de nuestra marca."</p>
+        <div class="autor">
+          <div class="inicial">RS</div>
+          <div>
+            <strong>Romina Sosa</strong>
+            <small>Fundadora de Estudio Contable RS</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECCIÓN 4: PLAN PRINCIPAL / PRECIO
+============================================================ -->
+<section class="precios" id="precio">
+  <div class="contenedor">
+    <div class="seccion-encabezado">
+      <h2>Un plan simple, pensado para crecer con vos</h2>
+      <p>Sin contratos de permanencia. Escalá según el volumen de notificaciones que necesite tu empresa.</p>
+    </div>
+
+    <div class="plan-card">
+      <span class="plan-badge">Plan recomendado</span>
+      <h3>Plan Profesional</h3>
+      <div class="precio-numero">
+        <span class="valor">$29.999</span>
+        <div class="periodo">por mes + IVA</div>
+      </div>
+      <ul class="plan-lista">
+        <li><span class="check">✓</span> Hasta 5.000 notificaciones mensuales</li>
+        <li><span class="check">✓</span> Plantillas de mensajes ilimitadas</li>
+        <li><span class="check">✓</span> Integración vía API con tus sistemas</li>
+        <li><span class="check">✓</span> Reportes de entrega y lectura</li>
+        <li><span class="check">✓</span> Soporte técnico prioritario</li>
+      </ul>
+      <a href="#contacto" class="btn btn-primario btn-ancho">Comenzar ahora</a>
+      <p class="plan-nota">¿Necesitás un volumen mayor? Contactanos para un plan a medida.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECCIÓN 5: CTA FINAL + FORMULARIO DE CONTACTO
+============================================================ -->
+<section class="cta-final" id="contacto">
+  <div class="contenedor cta-final-grid">
+    <div class="cta-final-texto">
+      <h2>Empecemos a automatizar tu comunicación hoy mismo</h2>
+      <p>Completá el formulario y un asesor de Botify se comunicará con vos para mostrarte una demo personalizada, adaptada a tu negocio.</p>
+      <p style="font-size:14px; color:rgba(255,255,255,0.7); margin-top:20px;">
+        Respuesta en menos de 24 horas hábiles.
+      </p>
+    </div>
+
+    <form class="formulario-contacto" id="formulario-contacto">
+      <div class="campo">
+        <label for="nombre">Nombre completo</label>
+        <input type="text" id="nombre" name="nombre" placeholder="Ej: Ana Gómez" required>
+      </div>
+      <div class="campo">
+        <label for="empresa">Empresa</label>
+        <input type="text" id="empresa" name="empresa" placeholder="Nombre de tu empresa">
+      </div>
+      <div class="campo">
+        <label for="telefono">WhatsApp / Teléfono</label>
+        <input type="tel" id="telefono" name="telefono" placeholder="Ej: +54 9 388 000-0000" required>
+      </div>
+      <div class="campo">
+        <label for="correo">Correo electrónico</label>
+        <input type="email" id="correo" name="correo" placeholder="ejemplo@correo.com" required>
+      </div>
+      <div class="campo">
+        <label for="mensaje">Contanos brevemente qué necesitás</label>
+        <textarea id="mensaje" name="mensaje" placeholder="Ej: Quiero automatizar recordatorios de turnos"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primario btn-ancho">Enviar solicitud</button>
+      <div id="mensaje-envio"></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer>
+  <div class="contenedor">
+    <p><strong>Botify</strong> — Sistema de notificaciones por WhatsApp</p>
+    <p style="margin-top:6px;">© 2026 Botify. Todos los derechos reservados.</p>
+  </div>
+</footer>
+
+<!-- ============================================================
+     JAVASCRIPT — Validación simple del formulario (sin envío real)
+============================================================ -->
+<script>
+  document.getElementById('formulario-contacto').addEventListener('submit', function (evento) {
+    evento.preventDefault();
+
+    const mensajeEnvio = document.getElementById('mensaje-envio');
+
+    // Acá se puede reemplazar por una llamada real a un backend / API / servicio de mail
+    mensajeEnvio.textContent = '¡Gracias! Recibimos tu solicitud, un asesor de Botify se contactará a la brevedad.';
+    mensajeEnvio.classList.add('exito');
+
+    this.reset();
+  });
+</script>
+
+</body>
+</html>
